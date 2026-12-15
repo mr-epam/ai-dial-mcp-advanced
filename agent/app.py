@@ -11,6 +11,7 @@ DIAL_ENDPOINT = os.getenv("DIAL_API_ENDPOINT", "https://ai-proxy.lab.epam.com")
 DIAL_API_KEY = os.getenv("DIAL_API_KEY", "your_api_key_here")
 
 MCP_SERVER_URL = os.getenv("MCP_SERVER_URL", "http://localhost:8006/mcp")
+DDG_MCP_URL = os.getenv('DDG_MCP_URL', "http://localhost:8051/mcp")
 
 async def main():
     #TODO:
@@ -32,21 +33,34 @@ async def main():
     for tool in ums_tools:
         tool_clients[tool["function"]["name"]] = ums_mcp_client
 
-    print("\nAvailable MCP Tools:")
-    for tool in tools:
-        print(json.dumps(tool, indent=2))
+    # print("\nAvailable MCP Tools:")
+    # for tool in tools:
+    #     print(json.dumps(tool, indent=2))
     
     # 6. Do steps 4 and 5 for `https://remote.mcpservers.org/fetch/mcp`
     
     # remote_mcp_client = await MCPClient.create("https://remote.mcpservers.org/fetch/mcp")
+    # remote_mcp_client = await MCPClient.create("https://livewebdata.com/mcp")
     # mcp_clients["remote"] = remote_mcp_client
-    # tools.extend(await remote_mcp_client.get_tools())
-    # for tool in await remote_mcp_client.get_tools():
-    #     tool_clients[tool] = remote_mcp_client
+    # remote_mcp_tools = await remote_mcp_client.get_tools()
+    # tools.extend(remote_mcp_tools)
+    # for tool in remote_mcp_tools:
+    #     tool_clients[tool["function"]["name"]] = remote_mcp_client
 
     # print("\nAvailable remote MCP Tools:")
     # for tool in tools:
     #     print(json.dumps(tool, indent=2))
+
+    ddg_mcp_client = await MCPClient.create(DDG_MCP_URL)
+    mcp_clients["ddg"] = ddg_mcp_client
+    ddg_tools = await ddg_mcp_client.get_tools()
+    tools.extend(ddg_tools)
+    for tool in ddg_tools:
+        tool_clients[tool["function"]["name"]] = ddg_mcp_client
+
+    print("\nAvailable remote MCP Tools:")
+    for tool in tools:
+        print(json.dumps(tool, indent=2))
 
     # 7. Create DialClient, endpoint is `https://ai-proxy.lab.epam.com`
     dial_client = DialClient(
