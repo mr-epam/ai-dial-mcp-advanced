@@ -93,38 +93,89 @@ class CustomMCPClient:
         """Send notification (no response expected)"""
         #TODO:
         # 1. Check if `self.http_session` is None, raise RuntimeError("HTTP session not initialized")
+        print(f"Sending notification with method: {method}")
+        if not self.http_session:
+            raise RuntimeError("HTTP session not initialized")
+        
         # 2. Create `request_data` dictionary with:
         #       - "jsonrpc": "2.0"
         #       - "method": method
+        request_data = {
+            "jsonrpc": "2.0",
+            "method": method
+        }
+        
         # 3. Create `headers` dictionary with:
         #       - "Content-Type": "application/json"
         #       - "Accept": "application/json, text/event-stream" (Pay attention that it required both!)
+        headers = {
+            "Content-Type": "application/json",
+            "Accept": "application/json, text/event-stream"
+        }        
+        
         # 4. If `self.session_id` exists, add `headers[MCP_SESSION_ID_HEADER] = self.session_id`
+        if self.session_id:
+            headers[MCP_SESSION_ID_HEADER] = self.session_id
+            print(f"Using session ID: {self.session_id}")
+        
         # 5. Make async POST request using `self.http_session.post()` as `response` with:
         #       - url: self.server_url
         #       - json: request_data
         #       - headers: headers
         #    If MCP_SESSION_ID_HEADER exists in `response.headers`, set `self.session_id = response.headers[MCP_SESSION_ID_HEADER]` and print session ID
+
+        
         raise NotImplementedError()
 
     async def get_tools(self) -> list[dict[str, Any]]:
         """Get available tools from MCP server"""
         #TODO:
         # 1. Check if session is present
+        if not self.http_session:
+            raise RuntimeError("MCP client not connected. Call connect() first.")
+        
         # 2. Send request with method `tools/list`
+        response = await self._send_request("tools/list")
+        
         # 3. Extract tools from response. See response sample in postman
+        tools = response["result"].get("content", [])
+
         # 4. Return list with dicts with tool schemas. It should be provided according to DIAL specification
+        # return tools
+        return [
+            {
+                "type": "function",
+                "function": {
+                    "name": tool.name,
+                    "description": tool.description,
+                    "parameters": tool.input_schema
+                }
+            }
+            for tool in tools
+        ]
+    
         # https://dialx.ai/dial_api#operation/sendChatCompletionRequest (request -> tools)
-        raise NotImplementedError()
+        # raise NotImplementedError()
 
     async def call_tool(self, tool_name: str, tool_args: dict[str, Any]) -> Any:
         """Call a specific tool on the MCP server"""
         #TODO:
         # 1. Check if `self.http_session` is None, raise RuntimeError("MCP client not connected. Call connect() first.") if so
+        
+        if not self.http_session:
+            raise RuntimeError("MCP client not connected. Call connect() first.")
+        
         # 2. print(f"    Calling `{tool_name}` with {tool_args}")
+        print(f"    Calling `{tool_name}` with {tool_args}")
+        
         # 3. Create `params` dictionary with:
         #       - "name": tool_name
         #       - "arguments": tool_args
+        params = {
+            "name": tool_name,
+            "arguments": tool_args
+        }
+
         # 4. Call `await self._send_request("tools/call", params)` and assign to `response`
         #       response sample:
         #       {
@@ -139,10 +190,18 @@ class CustomMCPClient:
         #                ]
         #           }
         #       }
+        response = await self._send_request("tools/call", params)
+   
         # 5. Extract content using walrus operator: `if content:= response["result"].get("content", [])`
         # 6. Extract first item using walrus operator: `if item := content[0]`
         # 7. Extract text result: `text_result = item.get("text", "")`
         # 8. print(f"    ⚙️: {text_result}\n")
         # 9. Return `text_result`
         # 10. If no content found, return "Unexpected error occurred!"
-        raise NotImplementedError()
+        # raise NotImplementedError()
+        if content := response["result"].get("content", []):
+            if item := content[0]:
+                text_result = item.get("text", "")
+                print(f"    ⚙️: {text_result}\n")
+                return text_result
+        return "Unexpected error occurred!"
