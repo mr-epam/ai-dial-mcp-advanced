@@ -24,7 +24,8 @@ async def main():
     mcp_clients = {}  # key is str (tool name), value is instance of MCPClient or CustomMCPClient
     
     # 4. Create UMS MCPClient, url is `http://localhost:8006/mcp` (use static method create and don't forget that its async)
-    ums_mcp_client = await MCPClient.create(MCP_SERVER_URL)
+    # ums_mcp_client = await MCPClient.create(MCP_SERVER_URL)
+    ums_mcp_client = await CustomMCPClient.create(MCP_SERVER_URL)
     mcp_clients["ums"] = ums_mcp_client
     
     # 5. Collect tools and dict [tool name, mcp client]
@@ -33,9 +34,9 @@ async def main():
     for tool in ums_tools:
         tool_clients[tool["function"]["name"]] = ums_mcp_client
 
-    # print("\nAvailable MCP Tools:")
-    # for tool in tools:
-    #     print(json.dumps(tool, indent=2))
+    print("\nAvailable MCP Tools:")
+    for tool in tools:
+        print(json.dumps(tool, indent=2))
     
     # 6. Do steps 4 and 5 for `https://remote.mcpservers.org/fetch/mcp`
     

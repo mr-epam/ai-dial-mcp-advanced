@@ -1,4 +1,5 @@
 import json
+from urllib import response
 import uuid
 from typing import Optional, Any
 import aiohttp
@@ -25,8 +26,9 @@ class CustomMCPClient:
         """Send JSON-RPC request to MCP server"""
         #TODO:
         # 1. Check session is present
-        if not self.session_id:
-            raise RuntimeError("MCP session ID is not set. Please initialize the session first.")
+        if not self.http_session or self.http_session.closed:
+            raise RuntimeError("MCP HTTP session is not initialized. Please call connect() first.")
+
         # 2. Prepare request body and don't forget to add parameters there if they are present. Sample of request body see in Postman collection
         request_data = {
             "jsonrpc": "2.0",
@@ -43,6 +45,7 @@ class CustomMCPClient:
                 }
 
         # 4. Add session ID header for non-initialize requests (notify, discovery, operation):
+
         if self.session_id:
             headers[MCP_SESSION_ID_HEADER] = self.session_id
         
@@ -180,9 +183,16 @@ class CustomMCPClient:
         #       - json: request_data
         #       - headers: headers
         #    If MCP_SESSION_ID_HEADER exists in `response.headers`, set `self.session_id = response.headers[MCP_SESSION_ID_HEADER]` and print session ID
-
+        response = await self.http_session.post(
+            url=self.server_url,
+            json=request_data,
+            headers=headers
+        )
+        if MCP_SESSION_ID_HEADER in response.headers:
+            self.session_id = response.headers[MCP_SESSION_ID_HEADER]
+            print(f"Received session ID: {self.session_id}")
         
-        raise NotImplementedError()
+        # raise NotImplementedError()
 
     async def get_tools(self) -> list[dict[str, Any]]:
         """Get available tools from MCP server"""
@@ -195,7 +205,8 @@ class CustomMCPClient:
         response = await self._send_request("tools/list")
         
         # 3. Extract tools from response. See response sample in postman
-        tools = response["result"].get("content", [])
+        tools = response["result"].get("tools", [])
+
 
         # 4. Return list with dicts with tool schemas. It should be provided according to DIAL specification
         # return tools
@@ -203,9 +214,9 @@ class CustomMCPClient:
             {
                 "type": "function",
                 "function": {
-                    "name": tool.name,
-                    "description": tool.description,
-                    "parameters": tool.input_schema
+                    "name": tool["name"],
+                    "description": tool.get("description", ""),
+                    "parameters": tool.get("inputSchema", {"type": "object", "properties": {}})
                 }
             }
             for tool in tools

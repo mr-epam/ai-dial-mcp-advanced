@@ -58,6 +58,12 @@ By completing this project, you will learn:
     ```bash
     python -m venv .venv
     ```
+
+    activar el environment
+    ```bash
+    .venv\Scripts\activate
+    ```
+
 2. Install Dependencies
     ```bash
     pip install -r requirements.txt
@@ -65,6 +71,11 @@ By completing this project, you will learn:
 3. Environment Variables
 > DIAL_API_KEY=your_dial_api_key
 
+
+4. run desde raíz
+    ```bash
+    python  -m uvicorn mcp_server.server:app --host 127.0.0.1 --port 8006 --reload
+    ```
 **Getting DIAL API Key:**
 1. Connect to EPAM VPN
 2. Visit: https://support.epam.com/ess?id=sc_cat_item&table=sc_cat_item&sys_id=910603f1c3789e907509583bb001310c

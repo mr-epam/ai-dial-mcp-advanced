@@ -77,7 +77,7 @@ async def handle_mcp_request(
         mcp_response, session_id = mcp_server.handle_initialize(request)
         response = Response(
             status_code=200,
-            content=mcp_response.model_dump_json(),
+            content=mcp_response.model_dump_json(exclude_none=True),
             media_type="application/json"
         )
         if session_id:
